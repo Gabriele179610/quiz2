@@ -87,12 +87,13 @@ input[type=file]{width:100%;font-size:15px;font-weight:400;color:var(--mut)}inpu
 .logo.max{gap:12px;font-size:26px}.logo.max svg{width:min(190px,46vw);height:auto}
 .logo.car{animation:salta .9s ease-in-out infinite alternate}@keyframes salta{from{transform:translateY(6px)}to{transform:translateY(-8px) scale(1.03)}}.logo.car .gira{transform-origin:50px 50px;animation:gira 1.8s cubic-bezier(.5,.1,.3,1) infinite}@keyframes gira{to{transform:rotate(360deg)}}
 .tre{display:grid;grid-template-columns:1fr auto 1fr}.tre>:last-child{justify-self:end}.due2{display:flex;gap:8px;flex:none}
-[data-cn]{font-style:normal;background:var(--no);color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;font-size:13px}[data-cn]:empty{display:none}
+[data-act=chat]{position:relative}[data-cn]{position:absolute;top:-6px;right:-8px;min-width:24px;height:24px;display:grid;place-items:center;font:700 13px/1 Rubik,system-ui,sans-serif;background:#e0122f;color:#fff;border:2px solid #fff;border-radius:99px;padding:0 5px;animation:spunta .35s both}[data-cn]:empty{display:none}@keyframes spunta{from{transform:scale(0)}60%{transform:scale(1.3)}}
 .f1 .top button.small{min-height:36px;padding:4px 10px}
 #chat>*{position:fixed;z-index:9;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));max-width:640px;margin:0 auto;box-shadow:0 8px 30px #1d1a2b55}
+#chat .avvs{display:grid;gap:6px;box-shadow:none;pointer-events:none}#chat .avvs .avv{pointer-events:auto;box-shadow:0 8px 30px #1d1a2b55;width:100%}#chat .avv.old{animation:none}#chat .avvs .avv{min-height:44px;padding:9px 14px;line-height:1.3}#chat .avvs div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.qz #chat .avvs div{-webkit-line-clamp:1}#chat .avvs .avv b,#chat .avvs .avv span{display:inline;white-space:normal}#chat .avvs .avv b{margin-right:8px}
 #chat .avv{display:block;width:auto;text-align:left;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;font-weight:500;overflow-wrap:anywhere;animation:avv .3s both}#chat .avv b{display:block;font-size:14px;color:#ffc93c}@keyframes avv{from{opacity:0;transform:translateY(-30px)}}
 #chat .avv.scr{right:auto;padding:8px 14px;min-height:0;font-size:14px;pointer-events:none}
-.pan{background:#fff;border-radius:20px;padding:14px;display:grid;gap:10px}.pan ol{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:38dvh;overflow-y:auto;align-content:start}.pan li{background:var(--soft);border-radius:14px;padding:9px 12px;overflow-wrap:anywhere}.pan time{color:var(--mut);font-size:13px;margin-right:8px}
+.pan{background:#fff;border-radius:20px;padding:14px;display:grid;gap:10px}.pan ol{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:38dvh;overflow-y:auto;align-content:start}.pan li{background:var(--soft);border-radius:14px;padding:9px 12px;overflow-wrap:anywhere}.pan li b{font-size:14px;margin-right:8px}.pan li span{display:block}.pan time{color:var(--mut);font-size:13px}.pan li.mio{background:var(--a);color:#fff;margin-left:32px}.pan li:not(.mio):not(.vuoto){margin-right:32px}.pan li.mio time{color:#fff}.pan [data-ty]{margin:0;font-size:14px}.pan [data-ty]:empty{display:none}
 .pan form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.pan form button{background:var(--ink);color:#fff}
 /* domanda: tutto in una schermata, l'immagine prende lo spazio che avanza */
 .qz .pic{flex:1 1 0;min-height:84px;max-height:38dvh}.qz h2,.qz .ans,.qz .top,.qz .bar,.qz p{flex:none}
@@ -1495,7 +1496,7 @@ const keep=()=>{if(!local&&G)ls.set('partita',{...G,at:Date.now()})};
 function snap(){
   const q=deck.qs[G.i],s={k:'s',v:G.v=Math.max(G.v+1,Date.now()),g:G.g,ph:G.ph,i:G.i,n:deck.qs.length,title:deck.title,cover:deck.cover?'cover-'+deck.cover.length:'',left:Math.max(0,G.end-Date.now()),kick:G.kick,
     pl:HP().map(p=>[p.id,p.name,p.score,p.gain||0,p.fr||0,p.q===G.i?1:0,alive(p)?1:0,p.jolly==null?0:p.jolly===G.i?1:2]),jo:deck.gen?1:0,wr:(G.wd||6200)-3400};
-  s.chat=(G.chat||[]).slice(-20);s.org=G.me?.name||'';s.typ=Date.now()-typT<3500?1:0;
+  s.chat=(G.chat||[]).slice(-30);s.org=G.me?.name||'';s.typ=Date.now()-typT<3500?1:0;s.ty=HP().filter(p=>Date.now()-(p.ty||0)<4500).map(p=>[p.id,p.name]);
   if(G.ph==='board')s.fx=G.fx;
   if(G.ph==='final')s.rec=G.rec||null;
   if(q&&G.ph!=='lobby'&&G.ph!=='final'){
@@ -1545,6 +1546,9 @@ function onPlayer(m){
     p=G.pl[m.id]={id:m.id,name:nm,score:0,gain:0,fr:0,q:-1,a:null,n:0,seen:0};ch=true;
   }
   if(!(m.n>p.n))return;p.n=m.n;if(!alive(p))ch=true;p.seen=Date.now();
+  /* chat: ogni messaggio ha un numero suo, cosi' se arriva due volte si vede una volta sola */
+  if(Array.isArray(m.c))for(const x of m.c.slice(0,5)){if(!Array.isArray(x)||!Number.isFinite(x[0])||typeof x[1]!=='string'||x[0]<=(p.cl||0))continue;p.cl=x[0];if(chatAdd(p.id,p.name,x[1],x[0]))ch=true}
+  {const era=Date.now()-(p.ty||0)<4500;p.ty=m.ty?Date.now():0;if(era!==!!m.ty)ch=true}
   /* jolly: uno a partita, solo nella schermata della ruota (3,5 secondi di margine per chi ha la rete lenta) */
   if(deck.gen&&['wheel','ready'].includes(G.ph)&&Array.isArray(m.j)&&m.j[0]===G.g&&m.j[1]===G.i){
     if(m.j[2]&&p.jolly==null){p.jolly=G.i;ch=true}else if(!m.j[2]&&p.jolly===G.i){p.jolly=null;ch=true}}
@@ -1650,7 +1654,7 @@ function bots(q){
 
 /* ---------- squadra ---------- */
 function psend(m){if(G)setTimeout(()=>onPlayer(structuredClone(m)));else playNet?.send(m)}
-function beat(){if(P?.name&&!P.out)psend({k:'p',id:P.id,name:P.name,n:P.n=Math.max(P.n+1,Date.now()),g:P.ag,i:P.ai,a:P.a,ms:P.ms,j:P.jo})}
+function beat(){if(P?.name&&!P.out)psend({k:'p',id:P.id,name:P.name,n:P.n=Math.max(P.n+1,Date.now()),g:P.ag,i:P.ai,a:P.a,ms:P.ms,j:P.jo,...(!G&&{ty:Date.now()-typT<3500?1:0,c:CH.out.length?CH.out.slice(0,5):undefined})})}
 function onHost(m){
   if(!P)return;
   if(m.k==='img'&&typeof m.d==='string'&&m.d.startsWith('data:image/')){imgs[m.id]=m.d;return fill()}
@@ -1853,7 +1857,7 @@ const whyC=q=>q.why?`<div class="card why"><b>Perché</b><p>${esc(q.why)}</p></d
 const pdfC=()=>!G.log?.length?'':`<div class="card"><h2>Riepilogo della partita</h2><p>Un PDF con le domande da rifare insieme e, dopo, le risposte giuste e quelle date da ogni squadra.</p>${pdf?.err?'<p><b>Non riesco a crearlo su questo telefono.</b></p>':`<div class="row"><button class="g main" data-act="pdf" ${pdf?.file?'':'disabled'}>${pdf?.file?'Scarica PDF':'Preparo il PDF…'}</button>${pdf?.file&&canShare(pdf.file)?'<button class="g" style="background:var(--soft)" data-act="pdfshare">Condividi</button>':''}</div>`}</div>`;
 const canShare=f=>{try{return!!navigator.canShare?.({files:[f]})}catch{return false}};
 const last=()=>G.i+1>=deck.qs.length;
-const foot=()=>G.ph==='question'?'<div class="sp"></div><button data-act="close">Chiudi il tempo</button>':G.ph==='reveal'?`<div class="sp"></div><div class="foot"><button class="main" data-act="board">Classifica del turno</button></div>`:G.ph==='board'?`<div class="sp"></div><div class="foot"><button class="main" data-act="next">${last()?'Classifica finale':'Prossima domanda'}</button></div>`:G.ph==='final'?pdfC()+'<div class="sp"></div><div class="foot"><button class="main" data-act="again">Gioca di nuovo</button></div>':'';
+const foot=()=>G.ph==='question'?`<div class="sp"></div><button data-act="close"${armed==='close'?' style="background:var(--no);color:#fff"':''}>${armed==='close'?'Sicuro? Tocca ancora per chiudere':'Chiudi il tempo'}</button>`:G.ph==='reveal'?`<div class="sp"></div><div class="foot"><button class="main" data-act="board">Classifica del turno</button></div>`:G.ph==='board'?`<div class="sp"></div><div class="foot"><button class="main" data-act="next">${last()?'Classifica finale':'Prossima domanda'}</button></div>`:G.ph==='final'?pdfC()+'<div class="sp"></div><div class="foot"><button class="main" data-act="again">Gioca di nuovo</button></div>':'';
 /* ---------- jolly ---------- */
 const jst=()=>{const s=P.s,v=s.pl.find(p=>p[0]===P.id)?.[7]||0,j=P.jo;return v!==2&&j&&j[0]===s.g&&j[1]===s.i?+j[2]:v};
 function joSync(){
@@ -1904,33 +1908,46 @@ function suona(){
   if(z!==rk0){const da=rk0;rk0=z;const me=s&&s.pl.find(p=>p[0]===P.id);if(da&&me&&s.ph==='reveal'&&puo())SU[me[4]===1?'si':me[4]?'quasi':'no']()}
 }
 for(const e of['touchend','click','keydown'])addEventListener(e,sblocca,true);
-/* ---------- chat: scrive solo l'organizzatore, leggono tutti ---------- */
-let typT=0,typOff;const CH={open:false,seen:0,shown:-1,till:0,sig:''};
-const chatEl=$('#chat');
-function chatSync(){
-  const on=(view==='host'&&G)||(view==='play'&&(G||(P?.s&&P.name&&!P.out)));
-  if(!on){CH.open=false;if(!G&&!P)Object.assign(CH,{seen:0,shown:-1,till:0})}
-  const l=!on?[]:(G?G.chat||[]:Array.isArray(P.s.chat)?P.s.chat:[]),top=l.at(-1)?.i||0,who=G?G.me?.name:P?.s?.org;
-  if(on){
-    if(CH.shown<0)CH.shown=top;                       /* appena entrati: niente avvisi per i messaggi vecchi */
-    else if(top>CH.shown){CH.shown=top;if(!G)CH.till=Date.now()+8000}
-    if(CH.open||G)CH.seen=top;
-    const n=l.filter(x=>x.i>CH.seen).length,e=$('[data-cn]');if(e&&e.textContent!==String(n||''))e.textContent=n||'';
-  }
-  const m=l.at(-1),toast=on&&!CH.open&&m&&Date.now()<CH.till,typ=on&&!CH.open&&!toast&&!G&&P.s.typ;
-  const sig=JSON.stringify([on,CH.open,toast?m:0,typ,CH.open?l:0,!!G]);if(sig===CH.sig)return;CH.sig=sig;
-  const nome=who?esc(who)+', organizzatore':'Organizzatore';
-  if(CH.open){
-    let p=chatEl.querySelector('.pan');
-    if(!p){chatEl.innerHTML=`<section class="pan" aria-label="Chat"><div class="top"><b>${G?'Scrivi a tutte le squadre':nome}</b><button class="small" style="background:var(--soft)" data-c="chiudi">Chiudi</button></div><ol></ol>${G?'<form><input type="text" id="cmsg" maxlength="160" autocomplete="off" enterkeyhint="send" aria-label="Messaggio" placeholder="Il tuo messaggio"><button>Invia</button></form>':''}</section>`;p=chatEl.firstElementChild;if(G)$('#cmsg').focus({preventScroll:true})}
-    const o=p.querySelector('ol');o.innerHTML=l.map(x=>`<li><time>${esc(x.h)}</time>${esc(x.t)}</li>`).join('')||`<li>${G?'Ancora nessun messaggio.':'L’organizzatore non ha ancora scritto.'}</li>`;o.scrollTop=1e6;
-  }else chatEl.innerHTML=toast?`<button class="avv" role="status" data-c="apri"><b>${nome}</b><span>${esc(m.t)}</span></button>`:typ?`<div class="avv scr">${who?esc(who):'L’organizzatore'} sta scrivendo…</div>`:'';
+/* ---------- chat: scrivono e leggono tutti, passa dal telefono di chi organizza ---------- */
+let typT=0,typOff;const CH={open:false,seen:0,shown:-1,q:[],out:[],d:'',ph:'',sig:'',vis:[]};
+const chatEl=$('#chat'),mio=()=>G?G.me?.id||'org':P?.id;
+function chatAdd(a,n,t,c){
+  t=t.replace(/\s+/g,' ').trim().slice(0,160);if(!t)return false;const d=new Date;
+  (G.chat??=[]).push({i:(G.chat.at(-1)?.i||0)+1,a,n,t,c,h:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')});G.chat=G.chat.slice(-60);return true;
 }
-chatEl.addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c){CH.open=c==='apri';CH.till=0;chatSync()}});
-chatEl.addEventListener('input',e=>{if(!G)return;const era=Date.now()-typT<3500,v=e.target.value.trim();typT=v?Date.now():0;clearTimeout(typOff);typOff=setTimeout(()=>{if(G)pub()},3600);if(era!==!!v)pub()});
-chatEl.addEventListener('submit',e=>{e.preventDefault();const i=$('#cmsg'),t=i.value.replace(/\s+/g,' ').trim();if(!t||!G)return;
-  const d=new Date;(G.chat??=[]).push({i:(G.chat.at(-1)?.i||0)+1,t:t.slice(0,160),h:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')});G.chat=G.chat.slice(-50);
-  i.value='';typT=0;clearTimeout(typOff);pub();chatSync();i.focus({preventScroll:true})});
+function chatSync(){
+  const now=Date.now(),on=(view==='host'&&G)||(view==='play'&&(G||(P?.s&&P.name&&!P.out)));
+  if(!on){CH.open=false;if(!G&&!P){Object.assign(CH,{seen:0,shown:-1,q:[],out:[],d:'',ph:''});typT=0}}
+  const io=mio(),l=!on?[]:(G?G.chat||[]:Array.isArray(P.s.chat)?P.s.chat:[]),top=l.at(-1)?.i||0,ph=on?(G?G.ph+G.i:P.s.ph+P.s.i):'',dom=ph.startsWith('question');
+  if(on){
+    /* parte la domanda: la chat si chiude da sola per non coprire le risposte, il testo a meta' resta */
+    if(ph!==CH.ph){CH.ph=ph;if(dom){CH.q=[];if(CH.open&&P){bozza();CH.open=false}}}
+    if(CH.out.length)CH.out=CH.out.filter(o=>now-o[0]<30000&&!l.some(x=>x.a===io&&x.c===o[0]));
+    if(CH.shown<0){CH.shown=top;const z=ls.get('letti');if(z?.[0]===(G||P).code)CH.seen=z[1]}                       /* appena entrati: niente avvisi per i messaggi vecchi */
+    else if(top>CH.shown){CH.q.push(...l.filter(x=>x.i>CH.shown&&x.a!==io).map(x=>({x,till:now+(dom?5000:8000)})));CH.shown=top}
+    if(CH.open){if(CH.seen!==top)ls.set('letti',[(G||P).code,top]);CH.seen=top;CH.q=[]}
+    const n=l.filter(x=>x.i>CH.seen&&x.a!==io).length,v=n>9?'9+':n?String(n):'',e=$('[data-cn]');if(e&&e.textContent!==v){e.textContent=v;e.parentNode.setAttribute('aria-label',n?`Chat, ${plur(n,'messaggio nuovo','messaggi nuovi')}`:'Chat')}
+  }
+  CH.q=CH.q.filter(z=>z.till>now);
+  const T=on&&!CH.open?CH.q.slice(dom?-1:-2).map(z=>z.x):[],org=G?G.me?.name:P?.s?.org,typ=on&&!CH.open&&!T.length&&!G&&!dom&&P.s.typ;
+  const chi=!on||!CH.open?[]:(G?HP().filter(p=>now-(p.ty||0)<4500).map(p=>p.name):[...(P.s.typ?[org||'L’organizzatore']:[]),...(P.s.ty||[]).filter(x=>x[0]!==io).map(x=>x[1])]);
+  const sig=JSON.stringify([on,CH.open,T.map(x=>x.i),dom,typ,CH.open?[l.length,top,CH.out,chi]:0]);if(sig===CH.sig)return;CH.sig=sig;
+  const nome=x=>esc(x.n||org||'Organizzatore');
+  if(CH.open){
+    let p=chatEl.querySelector('.pan');CH.vis=[];
+    if(!p){chatEl.innerHTML='<section class="pan" aria-label="Chat"><div class="top"><b>Chat</b><button class="small" style="background:var(--soft)" data-c="chiudi">Chiudi</button></div><ol></ol><p class="mut" data-ty></p><form><input type="text" id="cmsg" maxlength="160" autocomplete="off" enterkeyhint="send" aria-label="Messaggio" placeholder="Scrivi a tutti"><button>Invia</button></form></section>';p=chatEl.firstElementChild;$('#cmsg').value=CH.d}
+    const o=p.querySelector('ol');o.innerHTML=l.map(x=>`<li class="${x.a===io?'mio':''}"><b>${x.a===io?'Tu':nome(x)}</b><time>${esc(x.h)}</time><span>${esc(x.t)}</span></li>`).join('')+CH.out.map(x=>`<li class="mio" style="opacity:.6"><b>Tu</b><time>invio…</time><span>${esc(x[1])}</span></li>`).join('')||'<li class="vuoto">Ancora nessun messaggio.</li>';o.scrollTop=1e6;
+    p.querySelector('[data-ty]').textContent=chi.length?chi.slice(0,3).join(', ')+(chi.length>1?' stanno scrivendo…':' sta scrivendo…'):'';
+  }else{
+    chatEl.innerHTML=T.length?`<div class="avvs" role="status">${T.map(x=>`<button class="avv ${CH.vis.includes(x.i)?'old':''}" data-c="apri"><div><b>${nome(x)}</b><span>${esc(x.t)}</span></div></button>`).join('')}</div>`:typ?`<div class="avv scr">${org?esc(org):'L’organizzatore'} sta scrivendo…</div>`:'';CH.vis=T.map(x=>x.i)}
+}
+const bozza=()=>{const e=$('#cmsg');if(e)CH.d=e.value;typT=0};
+const dillo=()=>{if(G)pub();else beat()};
+chatEl.addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c){bozza();CH.open=c==='apri';CH.q=[];chatSync()}});
+chatEl.addEventListener('input',e=>{const era=Date.now()-typT<3500,v=e.target.value.trim();typT=v?Date.now():0;clearTimeout(typOff);typOff=setTimeout(()=>{if(G||P)dillo()},3600);if(era!==!!v)dillo()});
+chatEl.addEventListener('submit',e=>{e.preventDefault();const i=$('#cmsg'),t=i.value.replace(/\s+/g,' ').trim();if(!t||!(G||P))return;
+  if(G)chatAdd(mio(),G.me?.name||'Organizzatore',t);else CH.out.push([Math.max(Date.now(),(CH.out.at(-1)?.[0]||0)+1),t.slice(0,160)]);
+  i.value='';CH.d='';typT=0;clearTimeout(typOff);dillo();chatSync();i.focus({preventScroll:true})});
 setInterval(chatSync,1000);
 const snapView=()=>{const v=G.v,s=snap();G.v=v;return s};
 function playV(){
@@ -2069,6 +2086,7 @@ function check(q){
   if(q.type==='seq'&&q.seq.filter(o=>o.trim()).length<2)return'Scrivi almeno due voci.';
   if(q.type==='text'&&!q.ans.split(',').some(x=>norm(x)))return'Scrivi la risposta giusta.';return'';
 }
+let closeT=0;
 const arm=(k,f)=>{if(armed===k){armed='';f()}else{armed=k;setTimeout(()=>{if(armed===k){armed='';render()}},3000)}render()};
 let lock;const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}catch{}};
 async function openHost(){
@@ -2090,7 +2108,7 @@ const A={
   nopw(){arm('nopw',()=>{delete keys[deck.id];save()})},delquiz(v){arm('delquiz',()=>{delete keys[v];queue(async()=>{lista=lista.filter(e=>e.id!==v);await put('lista',lista)});deck=null;view='home'})},
   suoni(){ls.set('suoni',!sOn());if(sOn()){sblocca();setTimeout(()=>puo()&&SU.gong(),120)}else nuovaScena()},
   jolly(){const s=P?.s;if(s?.ph!=='wheel'||P.end-Date.now()>s.wr)return;const v=jst();if(v===2)return;P.jo=[s.g,s.i,v?0:1];if(!v&&puo())SU.jolly();beat()},
-  chat(){CH.open=!CH.open;CH.till=0},pdf(){const a=document.createElement('a');a.href=URL.createObjectURL(pdf.file);a.download=pdf.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)},pdfshare(){navigator.share({files:[pdf.file],title:deck.title}).catch(()=>{})},
+  chat(){bozza();CH.open=!CH.open;CH.q=[]},pdf(){const a=document.createElement('a');a.href=URL.createObjectURL(pdf.file);a.download=pdf.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)},pdfshare(){navigator.share({files:[pdf.file],title:deck.title}).catch(()=>{})},
   board(){if(G.ph==='reveal')phase('board')},edit(v){const q=structuredClone(deck.qs[v]);while(q.opts.length<4)q.opts.push('');q.ok=q.opts.map((_,i)=>!!q.ok[i]);ed={i:+v,q,err:''};view='edit'},home(){if(deck)delete keys[deck.id];deck=null;msg='';view='home'},
   up(v){v=+v;[deck.qs[v-1],deck.qs[v]]=[deck.qs[v],deck.qs[v-1]];save()},down(v){v=+v;[deck.qs[v+1],deck.qs[v]]=[deck.qs[v],deck.qs[v+1]];save()},
   demo(){deck.qs=DEMO.map(([type,text,o])=>({...blank(),type,text,...o}));save()},
@@ -2103,7 +2121,7 @@ const A={
   try(){local=true;msg='';G=newGame('prova');P={id:'provasquadra',name:'La tua squadra',n:0,end:0,pick:[],txt:'',last:0,a:null};[['botrossi','Rossi (finta)'],['botverdi','Verdi (finta)']].forEach(([id,name])=>onPlayer({k:'p',id,name,n:1}));view='host';lastTick=0;beat();pub()},
   see(v){view=v},quit(){if(local||G?.ph==='final')leave();else arm('quit',leave)},
   kick(v){if(v===G.me?.id)return;arm('kick'+v,()=>{delete G.pl[v];G.kick.push(v);pub()})},
-  start(){awake();if(deck.cover)sendImg('cover-'+deck.cover.length);nextQ()},close(){reveal()},next(){if(G.ph==='board')nextQ()},
+  start(){awake();if(deck.cover)sendImg('cover-'+deck.cover.length);nextQ()},close(){if(G?.ph!=='question')return;if(armed==='close'&&Date.now()-closeT<500)return;closeT=Date.now();arm('close',()=>{if(G?.ph==='question')reveal()})},next(){if(G.ph==='board')nextQ()},
   again(){if(deck.gen){const c=gcfg();deck.qs=draw(deck.qs.length,c.t,deck.topics,deck.lev||0,!!deck.all);put('corso',deck).catch(()=>{})}G.g=Date.now();G.i=-1;G.log=[];G.fk=G.fu=G.fw=G.rec=null;pdf=null;HP().forEach(p=>Object.assign(p,{score:0,gain:0,fr:0,q:-1,a:null,jolly:null}));phase('lobby')},
   async copy(v,b){try{await navigator.clipboard.writeText(linkOf());b.textContent='Copiato'}catch{getSelection().selectAllChildren($('.link'));b.textContent='Selezionato: copialo'}},
   share(){navigator.share({title:deck.title,text:deck.title+' Entra nel quiz:',url:linkOf()}).catch(()=>{})},
