@@ -105,6 +105,11 @@ input[type=file]{width:100%;font-size:15px;font-weight:400;color:var(--mut)}inpu
 .q5 .ans>*{min-height:44px!important;font-size:14px;line-height:1.1}.q5 h2{font-size:17px}.q5 main>button{min-height:44px}.q5 .big{font-size:24px}
 .q6 main{gap:5px}.q6 .pic{min-height:56px}.q6 .ans{gap:5px}.q6 .ans>*{min-height:40px!important;padding-block:3px}.q6 .top button.small{min-height:34px}
 @media(max-width:350px){.qz .ans>*{font-size:14px;padding-inline:8px;gap:7px}}
+/* jolly e suoni */
+[data-jo]{min-height:52px;display:grid;place-items:center;width:min(360px,100%)}[data-jo] button{width:100%;min-height:52px;padding:6px 14px;box-shadow:0 0 0 3px var(--ink);line-height:1.2}[data-jo] button small{display:block;font-weight:500;font-size:14px}[data-jo] .att{background:var(--a);color:#fff;animation:scelta2 .3s}@keyframes scelta2{50%{transform:scale(1.06)}}
+.jo{font-style:normal;background:var(--a);color:#fff;border-radius:99px;padding:1px 8px;font-size:13px;white-space:nowrap}
+.top button.ico{padding:0;width:44px;display:inline-grid;place-items:center}.ico svg{width:24px;height:24px;display:block}.ico .no,.muto .ico .si{display:none}.muto .ico .no{display:inline}.tre>:first-child{justify-self:start}
+.ruo main{gap:8px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}.ruo .mid{gap:10px}.ruo .logo{flex-direction:row;gap:7px}.ruo .logo svg{width:26px;height:26px}.ruo .whl{width:min(340px,82vw,38dvh)}.ruo .liv div{padding:4px}.ruo .liv b{font-size:20px}.ruo .top button.small{min-height:38px;padding-block:4px}.ruo .esce h1{font-size:28px}
 .mid{flex:1;display:grid;align-content:center;justify-items:center;text-align:center;gap:14px}
 .foot{position:sticky;bottom:0;padding:10px 0 max(6px,env(safe-area-inset-bottom));background:var(--bg);display:flex;gap:10px}.foot .main{flex:1}
 </style>
@@ -1489,7 +1494,7 @@ function newGame(code){return{code,g:Date.now(),v:0,ph:'lobby',i:-1,end:0,deckId
 const keep=()=>{if(!local&&G)ls.set('partita',{...G,at:Date.now()})};
 function snap(){
   const q=deck.qs[G.i],s={k:'s',v:G.v=Math.max(G.v+1,Date.now()),g:G.g,ph:G.ph,i:G.i,n:deck.qs.length,title:deck.title,cover:deck.cover?'cover-'+deck.cover.length:'',left:Math.max(0,G.end-Date.now()),kick:G.kick,
-    pl:HP().map(p=>[p.id,p.name,p.score,p.gain||0,p.fr||0,p.q===G.i?1:0,alive(p)?1:0])};
+    pl:HP().map(p=>[p.id,p.name,p.score,p.gain||0,p.fr||0,p.q===G.i?1:0,alive(p)?1:0,p.jolly==null?0:p.jolly===G.i?1:2]),jo:deck.gen?1:0,wr:(G.wd||6200)-3400};
   s.chat=(G.chat||[]).slice(-20);s.org=G.me?.name||'';s.typ=Date.now()-typT<3500?1:0;
   if(G.ph==='board')s.fx=G.fx;
   if(G.ph==='final')s.rec=G.rec||null;
@@ -1520,11 +1525,12 @@ function nextQ(){
   if(G.i+1>=deck.qs.length)return phase('final');
   G.i++;const q=deck.qs[G.i];HP().forEach(p=>{p.gain=0;p.fr=0});
   if(q.type==='seq'){const n=q.seq.map((_,i)=>i);let o,k=0;do{o=[...n];for(let i=o.length-1;i;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}}while(o.every((x,i)=>x===i)&&k++<20);G.ord[q.id]=o}
-  if(deck.gen){phase('wheel',6200);if(q.img)sendImg(imgId(q),true);return}
+  if(deck.gen){/* la ruota gira 3,4 secondi; poi 5 secondi per decidere sul jolly, se qualcuno lo ha ancora */
+    G.wd=HP().some(p=>alive(p)&&p.jolly==null)?8400:6200;phase('wheel',G.wd);if(q.img)sendImg(imgId(q),true);return}
   phase('ready',3500);if(q.img)sendImg(imgId(q),true);bots(q);
 }
 function reveal(){
-  (G.log??=[])[G.i]={id:deck.qs[G.i].id,ord:G.ord[deck.qs[G.i].id],r:HP().map(p=>({id:p.id,n:p.name,a:p.q===G.i?p.a:null,f:p.fr||0,g:p.gain||0,ms:p.q===G.i?p.ms:null,s:p.score}))};
+  (G.log??=[])[G.i]={id:deck.qs[G.i].id,ord:G.ord[deck.qs[G.i].id],r:HP().map(p=>({id:p.id,n:p.name,a:p.q===G.i?p.a:null,f:p.fr||0,g:p.gain||0,ms:p.q===G.i?p.ms:null,s:p.score,j:p.jolly===G.i?1:0}))};
   const nx=deck.qs[G.i+1];phase('reveal');if(nx?.img)setTimeout(()=>sendImg(imgId(nx),true),1200);
 }
 function onPlayer(m){
@@ -1539,9 +1545,12 @@ function onPlayer(m){
     p=G.pl[m.id]={id:m.id,name:nm,score:0,gain:0,fr:0,q:-1,a:null,n:0,seen:0};ch=true;
   }
   if(!(m.n>p.n))return;p.n=m.n;if(!alive(p))ch=true;p.seen=Date.now();
+  /* jolly: uno a partita, solo nella schermata della ruota (3,5 secondi di margine per chi ha la rete lenta) */
+  if(deck.gen&&['wheel','ready'].includes(G.ph)&&Array.isArray(m.j)&&m.j[0]===G.g&&m.j[1]===G.i){
+    if(m.j[2]&&p.jolly==null){p.jolly=G.i;ch=true}else if(!m.j[2]&&p.jolly===G.i){p.jolly=null;ch=true}}
   if(G.ph==='question'&&m.g===G.g&&m.i===G.i&&p.q!==G.i&&m.a!=null){
     const q=deck.qs[G.i];p.q=G.i;p.a=typeof m.a==='string'?m.a.slice(0,80):m.a;
-    const T=q.t*1000,ms=Math.min(T,Math.max(0,+m.ms||0));p.ms=ms;p.fr=right(q,p.a);p.gain=p.fr?Math.round((1000-500*ms/T)*p.fr*(MOL[q.d]||1)):0;p.score+=p.gain;ch=true;
+    const T=q.t*1000,ms=Math.min(T,Math.max(0,+m.ms||0));p.ms=ms;p.fr=right(q,p.a);p.gain=p.fr?Math.round((1000-500*ms/T)*p.fr*(MOL[q.d]||1)*(p.jolly===G.i?2:1)):0;p.score+=p.gain;ch=true;
   }
   if(ch){pub();render()}
 }
@@ -1575,6 +1584,9 @@ function battute(){
   if(N>2&&G.i>1)for(const p of cur)if(pri[p.id]===Math.max(...Object.values(pri))&&pri[p.id]>1&&tur[p.id]===1&&p.g===max&&p.g>0&&vel[1]?.g!==max)add(A,'riscossa',10,p,0,[`Dal fondo della classifica alla vetta del turno: ${p.n} si è svegliato il gioco!`.replace('si è svegliato il gioco','ha acceso i motori'),`${p.n} era in ultima posizione e vince il turno. Mai dare nessuno per spacciato.`]);
   for(const p of cur)if(p.f>0&&p.f<1)add(A,'quasi',4,p,0,[`${p.n}: quasi! Mezzo applauso e punti a metà strada.`,`${p.n} c'era quasi. Il "quasi" però non riempie la classifica.`]);
   {const p=[...ok].sort((a,b)=>b.g-a.g)[0];if(p)add(A,'gabri',7,p,0,[`${p.n}, sei gabrillante!!`,`Risposta gabrillante di ${p.n}: giusta in ${secs(p.ms)}!`,`Che mente gabrillante, ${p.n}!`,`${p.n}: più gabrillante di così non si può.`,`Un turno gabrillante per ${p.n}. Applauso!`])}
+  for(const p of cur)if(p.j){
+    if(p.f===1)add(A,'jollysi',11,p,0,[`Jolly gabrillante! ${p.n} si porta a casa ${p.g} punti in un colpo solo.`,`${p.n} gioca il jolly e indovina: ${p.g} punti. Tempismo perfetto!`,`${p.n}, jolly giocato nel momento giusto: +${p.g}.`]);
+    else if(!p.f)add(A,'jollyno',10,p,1,[`${p.n} aveva giocato il jolly. Un minuto di silenzio per il jolly.`,`Jolly di ${p.n}: due volte zero fa sempre zero.`,`${p.n}, il jolly è andato. Almeno adesso non hai più il dubbio su quando usarlo.`])}
   if(N>1)add(A,'conta',1,[],0,[ok.length===1?'Una sola risposta giusta. Si può fare di meglio, no?':`${ok.length} risposte giuste su ${N}. Chi ha sbagliato offre il caffè?`]);
   /* B: commenti sulla partita */
   if(manca>0){
@@ -1638,7 +1650,7 @@ function bots(q){
 
 /* ---------- squadra ---------- */
 function psend(m){if(G)setTimeout(()=>onPlayer(structuredClone(m)));else playNet?.send(m)}
-function beat(){if(P?.name&&!P.out)psend({k:'p',id:P.id,name:P.name,n:P.n=Math.max(P.n+1,Date.now()),g:P.ag,i:P.ai,a:P.a,ms:P.ms})}
+function beat(){if(P?.name&&!P.out)psend({k:'p',id:P.id,name:P.name,n:P.n=Math.max(P.n+1,Date.now()),g:P.ag,i:P.ai,a:P.a,ms:P.ms,j:P.jo})}
 function onHost(m){
   if(!P)return;
   if(m.k==='img'&&typeof m.d==='string'&&m.d.startsWith('data:image/')){imgs[m.id]=m.d;return fill()}
@@ -1688,16 +1700,17 @@ const IM=(id,c)=>id?`<img class="${c}" data-img="${esc(id)}" alt="Immagine della
 function fill(){document.querySelectorAll('img[data-img]').forEach(e=>{const s=imgs[e.dataset.img];if(s&&e.src!==s)e.src=s})}
 const plur=(n,a,b)=>n+' '+(n===1?a:b);
 const placed=(pl,f)=>{let ps=0;return[...pl].sort((a,b)=>f(b)-f(a)||a[1].localeCompare(b[1])).map((p,i,s)=>{if(!i||f(p)!==f(s[i-1]))ps=i+1;return{p,ps}})};
-const rkRow=(p,ps,me,mid,pt)=>`<li class="${p[0]===me?'me':''} ${p[6]?'':'off'}"><span class="ps">${ps}</span><span>${esc(p[1])}</span><span class="gain">${mid}</span><span class="pt">${pt}</span></li>`;
+const rkRow=(p,ps,me,mid,pt,jo)=>`<li class="${p[0]===me?'me':''} ${p[6]?'':'off'}"><span class="ps">${ps}</span><span>${jo?'<i class="jo">jolly</i> ':''}${esc(p[1])}</span><span class="gain">${mid}</span><span class="pt">${pt}</span></li>`;
 /* mossa=true: mostra quante posizioni ha guadagnato o perso ogni squadra nel turno */
 function rank(pl,me,max=99,mossa=false,da=0){
   const r=placed(pl,p=>p[2]),old=mossa?Object.fromEntries(placed(pl,p=>p[2]-p[3]).map(x=>[x.p[0],x.ps])):{};
   return{r,html:`<ol class="rk">${r.filter((x,i)=>i>=da&&(i<max||x.p[0]===me)).map(({p,ps})=>{const k=mossa?old[p[0]]-ps:0;return rkRow(p,ps,me,k?`<b class="${k>0?'su':'giu'}" aria-label="${k>0?'sale':'scende'} di ${Math.abs(k)}">${k>0?'▲':'▼'} ${Math.abs(k)}</b>`:'',p[2])}).join('')}</ol>`};
 }
+const joN=s=>{const l=s.pl.filter(p=>p[7]===1).map(p=>esc(p[1]));return l.length?`<p><i class="jo">Jolly ×2</i> <b>${l.join(', ')}</b></p>`:''};
 const batt=t=>t?`<p class="batt">${esc(t)}</p>`:'';
 function boardV(pl,me,max,i,n,fx){
   const t=placed(pl,p=>p[3]).filter((x,k)=>k<max||x.p[0]===me),fine=i+1>=n;
-  return`<div class="tab ${fine?'sola':''}" data-fit><section class="t1"><h1>Classifica del turno</h1><ol class="rk">${t.map(({p,ps})=>rkRow(p,ps,me,p[4]===1?'giusta':p[4]?'in parte':p[5]?'sbagliata':'nessuna risposta',p[3]?'+'+p[3]:'0')).join('')}</ol></section>
+  return`<div class="tab ${fine?'sola':''}" data-fit><section class="t1"><h1>Classifica del turno</h1><ol class="rk">${t.map(({p,ps})=>rkRow(p,ps,me,p[4]===1?'giusta':p[4]?'in parte':p[5]?'sbagliata':'nessuna risposta',p[3]?'+'+p[3]:'0',p[7]===1)).join('')}</ol></section>
   <div class="b1">${batt(fx?.[0])}</div>
   ${fine?'<p style="text-align:center;font-weight:700">Era l’ultima domanda. Chi avrà vinto?</p>':`<section class="t2"><h2>Classifica aggiornata</h2>${rank(pl,me,max,i>0).html}</section><div class="b2">${batt(fx?.[1])}</div>`}</div>`;
 }
@@ -1707,6 +1720,7 @@ function fit(){
   if((view==='play'&&P?.s?.ph==='question'&&P.name&&!P.out)||(view==='host'&&G?.ph==='question')){
     b.classList.add('qz');const im=$('.pic');
     for(let k=1;k<=6&&(document.documentElement.scrollHeight>innerHeight+1||(im&&im.offsetHeight<(k<4?150:k<6?110:80)));k++)b.classList.add('q'+k);return}
+  if($('.whl')&&document.documentElement.scrollHeight>innerHeight+1)b.classList.add('ruo');
   if(!e)return;
   for(let k=1;k<=6&&document.documentElement.scrollHeight>innerHeight+1;k++)document.body.classList.add('f'+k);
 }
@@ -1715,7 +1729,7 @@ const due=c=>{if(c.length<14)return[c];const w=c.split(' ');let k=1,b=99;for(let
 function wheel(q){
   const w=q.wh||[q.c],n=w.length,a=360/n,k=Math.max(0,w.indexOf(q.c)),xy=g=>{const t=(g-90)*Math.PI/180;return(100+98*Math.cos(t)).toFixed(2)+' '+(100+98*Math.sin(t)).toFixed(2)};
   const col=['#1f57e0','#d42a47','#00776a','#8a3a9c','#a84a00','#3c4a5e','#b0246f','#5b5312','#0f6a86','#6b3f1d','#9c3b12','#2f6b2a','#c2185b','#4a3fa3'];
-  return`<div class="mid"><div class="whl"><svg viewBox="0 0 200 200" role="img" aria-label="Ruota degli argomenti"><circle cx="100" cy="100" r="100" fill="#fff"/><g style="--r:${1800-k*a}deg">${w.map((c,i)=>(n===1?`<circle cx="100" cy="100" r="98" fill="${col[0]}"/>`:`<path d="M100 100L${xy(i*a-a/2)}A98 98 0 ${a>180?1:0} 1 ${xy(i*a+a/2)}z" fill="${col[Math.max(0,TOPICS.indexOf(c))%col.length]}" stroke="#fff" stroke-width="1.2"/>`)+`<text text-anchor="end" transform="rotate(${i*a-90} 100 100)">${(l=>l.map((t,k)=>`<tspan x="192" y="${103.3+(k-(l.length-1)/2)*9.2}">${esc(t)}</tspan>`).join(''))(due(c))}</text>`).join('')}</g><circle cx="100" cy="100" r="16" fill="#fff"/>${MARK[lid()].replace('width="400" height="400"','x="87" y="87" width="26" height="26"')}</svg></div><div class="esce"><h1>${esc(q.c)}</h1></div><div class="liv" role="img" aria-label="Difficoltà">${[1,2,3].map(d=>`<div class="${d===q.d?'on':''}">${LIV[d]}<b>${mol(d)}</b></div>`).join('')}</div></div>`;
+  return`<div class="mid"><div class="whl"><svg viewBox="0 0 200 200" role="img" aria-label="Ruota degli argomenti"><circle cx="100" cy="100" r="100" fill="#fff"/><g style="--r:${1800-k*a}deg">${w.map((c,i)=>(n===1?`<circle cx="100" cy="100" r="98" fill="${col[0]}"/>`:`<path d="M100 100L${xy(i*a-a/2)}A98 98 0 ${a>180?1:0} 1 ${xy(i*a+a/2)}z" fill="${col[Math.max(0,TOPICS.indexOf(c))%col.length]}" stroke="#fff" stroke-width="1.2"/>`)+`<text text-anchor="end" transform="rotate(${i*a-90} 100 100)">${(l=>l.map((t,k)=>`<tspan x="192" y="${103.3+(k-(l.length-1)/2)*9.2}">${esc(t)}</tspan>`).join(''))(due(c))}</text>`).join('')}</g><circle cx="100" cy="100" r="16" fill="#fff"/>${MARK[lid()].replace('width="400" height="400"','x="87" y="87" width="26" height="26"')}</svg></div><div class="esce"><h1>${esc(q.c)}</h1></div><div class="liv" role="img" aria-label="Difficoltà">${[1,2,3].map(d=>`<div class="${d===q.d?'on':''}">${LIV[d]}<b>${mol(d)}</b></div>`).join('')}</div><div data-jo></div></div>`;
 }
 const tag=q=>q.c?', '+esc(q.c.toLowerCase())+(q.d?', '+LIV[q.d].toLowerCase()+' '+mol(q.d):''):'';
 /* top 5 separate per numero di domande e difficolta', salvate sul telefono di chi organizza */
@@ -1779,7 +1793,7 @@ function genV(){
   return`${back()}<div class="hero"><h1>Cultura generale</h1>${head}</div>${warn()}<div class="card">
   <b>Quante domande?</b><div class="seg">${[10,25,30,50].map(n=>`<button data-act="gn" data-v="${n}" aria-pressed="${c.n===n}">${n}</button>`).join('')}</div>
   <b>Difficoltà</b><div class="seg">${LEV.map((x,i)=>`<button data-act="glev" data-v="${i}" aria-pressed="${c.lev===i}">${x}</button>`).join('')}</div>
-  <p class="mut">${c.lev?`Tutte le domande valgono punti ${mol(c.lev)}.`:'Ogni 10 domande: 4 facili (punti ×1), 4 medie (×1,5) e 2 difficili (×2).'}</p>
+  <p class="mut">${c.lev?`Tutte le domande valgono punti ${mol(c.lev)}.`:'Ogni 10 domande: 4 facili (punti ×1), 4 medie (×1,5) e 2 difficili (×2).'} Ogni squadra ha un jolly che raddoppia i punti di una domanda.</p>
   <b>Quali domande usare?</b><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="gall" data-v="" aria-pressed="${!c.all}">Solo le rimaste<br><span style="font-weight:400">${u}</span></button><button data-act="gall" data-v="1" aria-pressed="${!!c.all}">Tutte<br><span style="font-weight:400">${tot}</span></button></div>
   <p class="mut">${c.all?'Possono uscire anche domande già fatte.':u>=n?'Escono solo domande mai fatte.':`Ne restano ${u}: quando finiscono, tornano quelle delle partite passate.`}</p>
   <b>Argomenti</b><div class="seg due">${TOPICS.map(x=>`<button data-act="gtopic" data-v="${esc(x)}" aria-pressed="${tp.includes(x)}">${esc(x)}</button>`).join('')}</div>
@@ -1820,14 +1834,15 @@ function editV(){
 }
 const linkOf=()=>location.href.split('#')[0]+'#'+G.code;
 const sw=()=>local?`<div class="seg" style="grid-template-columns:1fr 1fr"><button class="small" data-act="see" data-v="host" aria-pressed="${view==='host'}">Tu organizzi</button><button class="small" data-act="see" data-v="play" aria-pressed="${view==='play'}">Una squadra</button></div>`:'';
+const sndB=()=>'<button class="small ghost ico" data-act="suoni" aria-label="Suoni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="si" d="M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>';
 const chatB=()=>'<button class="small ghost" data-act="chat">Chat<i data-cn></i></button>';
-const quit=()=>`<span class="due2">${armed==='quit'?'':chatB()}<button class="small ghost" data-act="quit">${armed==='quit'?'Tocca ancora per uscire':'Esci'}</button></span>`;
+const quit=()=>`<span class="due2">${armed==='quit'?'':sndB()+chatB()}<button class="small ghost" data-act="quit">${armed==='quit'?'Tocca ancora per uscire':'Esci'}</button></span>`;
 function hostV(){
   const s=snapView(),q=s.q,top=`${sw()}${logo()}<div class="top"><span>${G.i<0||G.ph==='final'?esc(deck.title):`Domanda ${G.i+1} di ${deck.qs.length}${G.ph==='wheel'?'':tag(deck.qs[G.i])}`}</span>${quit()}</div>${net()}`;
   if(G.ph==='lobby'){const pl=HP();return`${top}<h2>${local?'Prova con due squadre finte':'Inquadra o apri il link per giocare'}</h2>${local?'':`<div class="card"><div class="qr">${qr(linkOf())}</div><div class="link">${esc(linkOf())}</div><div class="row"><button class="g" style="background:var(--soft)" data-act="copy">Copia link</button>${navigator.share?'<button class="g" style="background:var(--soft)" data-act="share">Condividi</button>':''}</div></div>`}
     <div class="top"><b>${pl.length?plur(pl.length,'squadra pronta','squadre pronte'):'Aspetto le squadre…'}</b></div><div class="chips">${pl.map(p=>`<button class="${alive(p)?'':'off'}" data-act="kick" data-v="${p.id}">${armed==='kick'+p.id?'Togliere '+esc(p.name)+'?':esc(p.name)}</button>`).join('')}</div><div class="sp"></div><div class="foot"><button class="main" data-act="start" ${pl.length?'':'disabled'}>Avvia partita</button></div>`}
   if(G.ph==='wheel')return`${top}${wheel(q)}`;
-  if(G.ph==='ready')return`${top}<div class="mid">${logo('med car')}<p class="big">Pronti?</p><h2>${esc(q.text)}</h2>${q.multi?'<b>Più risposte sono giuste</b>':''}</div>${barra}`;
+  if(G.ph==='ready')return`${top}<div class="mid">${logo('med car')}<p class="big">Pronti?</p><h2>${esc(q.text)}</h2>${q.multi?'<b>Più risposte sono giuste</b>':''}${joN(s)}</div>${barra}`;
   if(G.ph==='question'){const a=HP().filter(p=>p.q===G.i).length;return`${top}${barra}<div class="top"><span class="big" data-sec></span><span>Risposte: ${a} su ${HP().filter(p=>alive(p)||p.q===G.i).length}</span></div><h2>${esc(q.text)}</h2>${IM(q.img,'pic')}${q.multi?'<b>Più risposte sono giuste</b>':''}${opts(q)}${foot()}`}
   const r=rank(s.pl);
   if(G.ph==='reveal')return`${top}<h2>${esc(q.text)}</h2>${IM(q.img,'pic')}${opts(q,{rev:true})}${whyC(q)}${foot()}`;
@@ -1839,6 +1854,56 @@ const pdfC=()=>!G.log?.length?'':`<div class="card"><h2>Riepilogo della partita<
 const canShare=f=>{try{return!!navigator.canShare?.({files:[f]})}catch{return false}};
 const last=()=>G.i+1>=deck.qs.length;
 const foot=()=>G.ph==='question'?'<div class="sp"></div><button data-act="close">Chiudi il tempo</button>':G.ph==='reveal'?`<div class="sp"></div><div class="foot"><button class="main" data-act="board">Classifica del turno</button></div>`:G.ph==='board'?`<div class="sp"></div><div class="foot"><button class="main" data-act="next">${last()?'Classifica finale':'Prossima domanda'}</button></div>`:G.ph==='final'?pdfC()+'<div class="sp"></div><div class="foot"><button class="main" data-act="again">Gioca di nuovo</button></div>':'';
+/* ---------- jolly ---------- */
+const jst=()=>{const s=P.s,v=s.pl.find(p=>p[0]===P.id)?.[7]||0,j=P.jo;return v!==2&&j&&j[0]===s.g&&j[1]===s.i?+j[2]:v};
+function joSync(){
+  $('.ico')?.setAttribute('aria-pressed',sOn());document.documentElement.classList.toggle('muto',!sOn());
+  const e=$('[data-jo]');if(!e)return;const s=P?.s;if(view!=='play'||s?.ph!=='wheel'||!s.jo){if(e.innerHTML)e.innerHTML='';return}
+  /* si attiva solo a ruota ferma: argomento e moltiplicatore si sanno, la domanda no */
+  const v=jst(),h=v===2?'<span class="mut">Jolly già usato</span>':!v&&P.end-Date.now()>s.wr?'<button disabled>Jolly: punti ×2<small>Aspetta che la ruota si fermi</small></button>':v?'<button class="att" data-act="jolly" aria-pressed="true">Jolly attivo: punti ×2<small>Tocca di nuovo per toglierlo</small></button>':`<button data-act="jolly" aria-pressed="false">Usa il jolly: punti ×2<small>${s.i+1>=s.n?'Ultima occasione per usarlo':'Ne hai uno per tutta la partita'}</small></button>`;
+  if(e.dataset.v!==h){e.dataset.v=h;e.innerHTML=h}
+}
+/* ---------- suoni: note create dal telefono, nessun file da scaricare ----------
+   ruota, conto alla rovescia e podio solo dal telefono di chi organizza, cosi' non si accavallano;
+   giusto, sbagliato e jolly sul telefono di ogni squadra */
+let ac=null,mix0,scena,sk='',rk0='',lastS=0,nPl=0;
+const sOn=()=>ls.get('suoni')!==false;
+function sblocca(){if(!sOn())return;try{
+  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mix0=ac.createDynamicsCompressor();mix0.connect(ac.destination);nuovaScena()}
+  if(ac.state!=='running')ac.resume().catch(()=>{})}catch{ac=null}}
+function nuovaScena(){if(!ac)return;if(scena){const v=scena;v.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>v.disconnect(),400)}scena=ac.createGain();scena.gain.value=.8;scena.connect(mix0)}
+const puo=()=>sOn()&&ac?.state==='running';
+function nota(f,t=0,d=.2,{w='triangle',v=.3,f2=0}={}){
+  const a=ac.currentTime+Math.max(0,t),o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,a);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a+d);
+  g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(v,a+.008);g.gain.exponentialRampToValueAtTime(.0001,a+d);o.connect(g);g.connect(scena);o.start(a);o.stop(a+d+.03)}
+const SU={
+  si(){[659,784,1047].forEach((f,i)=>nota(f,i*.09,i===2?.4:.16))},
+  quasi(){nota(587,0,.16);nota(659,.13,.3)},
+  no(){nota(233,0,.2,{w:'sawtooth',v:.14});nota(175,.19,.42,{w:'sawtooth',v:.14,f2:150})},
+  jolly(){[784,988,1175,1568].forEach((f,i)=>nota(f,i*.06,.22,{v:.22}))},
+  gong(){nota(523,0,.5);nota(784,.02,.5,{v:.16})},
+  tic(s){nota(s<2?1175:880,0,s<2?.2:.07,{w:'square',v:.1})},
+  entra(){nota(523,0,.09,{v:.2});nota(784,.08,.14,{v:.2})},
+  podio(){[[523,0],[523,.16],[523,.32],[698,.48],[880,.8],[784,1.02],[880,1.18],[1047,1.42]].forEach(([f,t],i)=>{const d=i===7?1.2:i===3?.32:.2;nota(f,t,d,{w:'square',v:.1});nota(f/2,t,d,{v:.22})});[659,784].forEach(f=>nota(f,1.42,1.2,{v:.14}))},
+  /* un tic per ogni spicchio che passa sotto la freccia, seguendo la stessa curva dell'animazione */
+  ruota(n,k,d,gia){
+    const a=360/n,tot=1800-k*a,y3=s=>3*(1-s)*(1-s)*s*.72+3*(1-s)*s*s+s*s*s,x3=s=>3*(1-s)*(1-s)*s*.12+3*(1-s)*s*s*.12+s*s*s;let c=0,u=-1;const p=360/Math.max(8,n);
+    for(let s=0;s<=1;s+=.002){const g=Math.floor(y3(s)*tot/p+.5),t=x3(s)*3.4-gia;if(g!==c){c=g;if(t>=0&&t-u>.05){u=t;nota(1500,t,.025,{w:'square',v:.07})}}}
+    for(let i=0;i<=d;i++)nota([523,659,784,1047][i],3.35-gia+i*.09,.3)}
+};
+function suona(){
+  const now=Date.now(),t=G?{ph:G.ph,i:G.i,g:G.g,end:G.end}:P?.s&&P.name&&!P.out?{ph:P.s.ph,i:P.s.i,g:P.s.g}:null,k=t?t.ph+t.i+'-'+t.g:'';
+  if(k!==sk){const da=sk;sk=k;lastS=0;nuovaScena();
+    if(G&&da&&k&&puo()){
+      if(t.ph==='wheel'&&t.end-now>(G.wd||6200)-1200){const w=deck.topics,q=deck.qs[t.i];SU.ruota(w.length,Math.max(0,w.indexOf(q.c)),q.d,Math.max(0,((G.wd||6200)-t.end+now)/1000))}
+      if(t.ph==='reveal'&&!P)SU.gong();if(t.ph==='final')SU.podio()}}
+  if(G){
+    if(t.ph==='question'){const s=Math.ceil((t.end-now)/1000);if(s!==lastS){lastS=s;if(s>0&&s<6&&puo())SU.tic(s)}}
+    const n=HP().length;if(t.ph==='lobby'&&n>nPl&&nPl&&puo())SU.entra();nPl=n}else nPl=0;
+  const s=P?.name&&P.s,z=s?s.ph+s.i+'-'+s.g:'';
+  if(z!==rk0){const da=rk0;rk0=z;const me=s&&s.pl.find(p=>p[0]===P.id);if(da&&me&&s.ph==='reveal'&&puo())SU[me[4]===1?'si':me[4]?'quasi':'no']()}
+}
+for(const e of['touchend','click','keydown'])addEventListener(e,sblocca,true);
 /* ---------- chat: scrive solo l'organizzatore, leggono tutti ---------- */
 let typT=0,typOff;const CH={open:false,seen:0,shown:-1,till:0,sig:''};
 const chatEl=$('#chat');
@@ -1869,16 +1934,16 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const i=$('#cmsg'),t=i.v
 setInterval(chatSync,1000);
 const snapView=()=>{const v=G.v,s=snap();G.v=v;return s};
 function playV(){
-  const s=P.s,own=!!(G&&G.me),top=sw()+(own?`<div class="top">${logo()}${quit()}</div>`:P.name&&s&&!P.out?`<div class="top tre"><span></span>${logo()}${chatB()}</div>`:logo())+net(),end=own?foot():s?.ph==='reveal'||s?.ph==='board'?'<p style="text-align:center">Si continua quando l’organizzatore va avanti.</p>':'';
+  const s=P.s,own=!!(G&&G.me),top=sw()+(own?`<div class="top">${logo()}${quit()}</div>`:P.name&&s&&!P.out?`<div class="top tre">${sndB()}${logo()}${chatB()}</div>`:logo())+net(),end=own?foot():s?.ph==='reveal'||s?.ph==='board'?'<p style="text-align:center">Si continua quando l’organizzatore va avanti.</p>':'';
   if(P.out)return`${top}<div class="mid"><h2>Sei stato tolto dalla partita</h2><p>Se è un errore, chiedi all'organizzatore un nuovo link.</p></div>`;
   if(!P.name&&!s&&!own&&Date.now()-P.t0<5000)return`${net()}<div class="mid">${logo('max car')}<p><b>Carico il quiz…</b></p></div>`;
   if(!P.name)return`${top}<div class="hero"><h1>${esc(s?.title||'Entra nel quiz')}</h1>${s?.cover?IM(s.cover,'face'):head}</div><form class="card" id="join"><label class="f">Nome della squadra<input type="text" id="name" maxlength="22" autocomplete="off" enterkeyhint="go" required></label><button class="main">Entra</button></form>`;
   const me=s?.pl.find(p=>p[0]===P.id);
   if(!s||!me)return`${net()}<div class="mid">${logo('max car')}<h2>Entro nella partita…</h2><p>Tieni aperta questa pagina.</p></div>`;
   const bar=`<div class="top io"><span>${esc(me[1])}</span><span>${me[2]} punti</span></div>`,q=s.q;
-  if(s.ph==='lobby')return`${top}<div class="hero"><h1>${esc(s.title)}</h1>${s.cover?IM(s.cover,'face'):head}</div><div class="card"><h2>Ci sei, ${esc(me[1])}!</h2><p>Si parte quando l'organizzatore avvia la partita.</p></div><b>${plur(s.pl.length,'squadra','squadre')} in attesa</b><div class="chips">${s.pl.map(p=>`<span class="${p[6]?'':'off'}">${esc(p[1])}</span>`).join('')}</div>`;
+  if(s.ph==='lobby')return`${top}<div class="hero"><h1>${esc(s.title)}</h1>${s.cover?IM(s.cover,'face'):head}</div><div class="card"><h2>Ci sei, ${esc(me[1])}!</h2><p>Si parte quando l'organizzatore avvia la partita.</p>${s.jo?'<p><i class="jo">Jolly ×2</i> Ne hai uno: raddoppia i punti di una domanda. Lo attivi quando la ruota si ferma, prima di vedere la domanda.</p>':''}</div><b>${plur(s.pl.length,'squadra','squadre')} in attesa</b><div class="chips">${s.pl.map(p=>`<span class="${p[6]?'':'off'}">${esc(p[1])}</span>`).join('')}</div>`;
   if(s.ph==='wheel')return`${top}${bar}${wheel(q)}`;
-  if(s.ph==='ready')return`${top}${bar}<div class="mid">${logo('med car')}<p class="big">Domanda ${s.i+1} di ${s.n}</p><b>${esc(q.c)}${q.d?', '+LIV[q.d].toLowerCase()+' '+mol(q.d):''}</b><h2>${esc(q.text)}</h2>${q.multi?'<b>Più risposte sono giuste</b>':''}</div>${barra}`;
+  if(s.ph==='ready')return`${top}${bar}<div class="mid">${logo('med car')}<p class="big">Domanda ${s.i+1} di ${s.n}</p><b>${esc(q.c)}${q.d?', '+LIV[q.d].toLowerCase()+' '+mol(q.d):''}</b><h2>${esc(q.text)}</h2>${q.multi?'<b>Più risposte sono giuste</b>':''}${joN(s)}</div>${barra}`;
   if(s.ph==='question'){
     const sent=P.ai===s.i&&P.ag===s.g,done=sent||me[5],late=!done&&P.late;
     let b='';
@@ -1888,10 +1953,10 @@ function playV(){
     else if(q.type==='text')b=`<form class="card" id="tx"><label class="f">La tua risposta<input type="text" id="txt" maxlength="80" autocomplete="off" enterkeyhint="send" value="${esc(P.txt)}"></label><button class="main">Invia</button></form>`;
     else if(q.multi)b=`<p>Più risposte sono giuste: sceglile tutte. Quelle sbagliate tolgono punti.</p>${opts(q,{act:1,pick:P.pick})}<button class="main" data-act="sendseq" ${P.pick.length?'':'disabled'}>Conferma risposte</button>`;
     else b=opts(q,{act:1});
-    return`${top}${bar}${barra}<div class="top"><span>Domanda ${s.i+1} di ${s.n}${tag(q)}</span><span class="big" data-sec></span></div><h2>${esc(q.text)}</h2>${IM(q.img,'pic')}${b}${end}`;
+    return`${top}${bar}${barra}<div class="top"><span>Domanda ${s.i+1} di ${s.n}${tag(q)}${me[7]===1?' <i class="jo">jolly ×2</i>':''}</span><span class="big" data-sec></span></div><h2>${esc(q.text)}</h2>${IM(q.img,'pic')}${b}${end}`;
   }
   const r=rank(s.pl,P.id,8),ps=r.r.find(x=>x.p[0]===P.id)?.ps;
-  if(s.ph==='reveal'){const f=me[4];return`${top}<div class="res ${f?'y':'n'}"><h2>${f===1?(P.ai===s.i&&P.ms<s.q.t*250?'Gabrillante!':'Giusto!'):f?(q.type==='seq'?'Quasi: ordine in parte giusto':'Quasi: in parte giusto'):me[5]?'Sbagliato':'Nessuna risposta'}</h2><span>${me[3]?'+'+me[3]+' punti'+(MOL[q.d]>1?', con moltiplicatore '+mol(q.d):''):'0 punti'}</span></div><b>${esc(q.text)}</b>${IM(q.img,'pic sm')}${opts(q,{rev:true,mine:P.ai===s.i&&P.ag===s.g?P.a:null})}${whyC(q)}${end}`}
+  if(s.ph==='reveal'){const f=me[4];return`${top}<div class="res ${f?'y':'n'}"><h2>${f===1?(P.ai===s.i&&P.ms<s.q.t*250?'Gabrillante!':'Giusto!'):f?(q.type==='seq'?'Quasi: ordine in parte giusto':'Quasi: in parte giusto'):me[5]?'Sbagliato':'Nessuna risposta'}</h2><span>${me[3]?'+'+me[3]+' punti'+(MOL[q.d]>1?', con moltiplicatore '+mol(q.d):'')+(me[7]===1?(MOL[q.d]>1?' e jolly':', con il jolly')+' ×2':''):me[7]===1?'0 punti, jolly andato':'0 punti'}</span></div><b>${esc(q.text)}</b>${IM(q.img,'pic sm')}${opts(q,{rev:true,mine:P.ai===s.i&&P.ag===s.g?P.a:null})}${whyC(q)}${end}`}
   if(s.ph==='board')return`${top}${boardV(s.pl,P.id,99,s.i,s.n,s.fx)}${end}`;
   return`${top}<h1>${ps===1?'Gabrillante! Avete vinto!':'Posizione finale: '+ps}</h1>${podium(r.r)}${r.r.length>3?rank(s.pl,P.id,99,false,3).html:''}${recC(s.rec)}${end}`;
 }
@@ -1899,13 +1964,13 @@ function qr(t){const Q=new QRLIB(-1,1);Q.addData(t);Q.make();const n=Q.getModule
 let where='',whereT=0;
 function render(){
   const h=({home:homeV,new:newV,pass:passV,gen:genV,rec:recV,quiz:quizV,edit:editV,host:hostV,play:playV})[view]();
-  if(h===lastSig){status();chatSync();return}
+  if(h===lastSig){status();chatSync();joSync();return}
   const f=document.activeElement?.id,e=f&&$('#'+f),keepV=e&&['INPUT','TEXTAREA'].includes(e.tagName)&&e.type!=='file'?[e.value,e.selectionStart,e.selectionEnd]:null;
   lastSig=h;app.innerHTML=h;fill();
   if(keepV){const n=$('#'+f);if(n){n.value=keepV[0];n.focus({preventScroll:true});try{n.setSelectionRange(keepV[1],keepV[2])}catch{}}}
   const w=view+(view==='host'?G.ph+G.i:view==='play'?(P.s?.ph||'')+P.s?.i:ed?.i??'');if(w!==where){where=w;whereT=Date.now();scrollTo(0,0)}
   $('.pod')?.style.setProperty('--pd',(whereT-Date.now())/1000+'s');
-  status();chatSync();paint();fit();brandTab();
+  status();chatSync();joSync();paint();fit();brandTab();
 }
 function paint(){
   let end,tot,ph;if(view==='host'&&G){end=G.end;ph=G.ph;tot=deck.qs[G.i]?.t}else if(view==='play'&&P?.s){end=P.end;ph=P.s.ph;tot=P.s.q?.t}else return;
@@ -1973,7 +2038,7 @@ async function makePdf(g,d){
   page();first=head('Le risposte');
   for(const {l,i,q} of log){
     const it=[...first,...para(q.text,{sz:12,b:1,x:24,pre:i+1+'.',gap:2}),...para((q.type==='seq'?'Ordine giusto: ':multi(q)?'Risposte giuste: ':'Risposta giusta: ')+good(q),{b:1,c:OK,x:24,gap:3})];first=[];
-    [...l.r].sort((a,b)=>b.g-a.g).forEach(p=>it.push(...para(p.n+': '+said(q,p.a)+(p.a==null?'':p.f===1?' (giusta, +'+p.g+')':p.f?' (in parte giusta, +'+p.g+')':' (sbagliata)'),{sz:10.5,c:p.f===1?INK:p.f?INK:NO,x:36})));
+    [...l.r].sort((a,b)=>b.g-a.g).forEach(p=>it.push(...para(p.n+': '+said(q,p.a)+(p.a==null?'':p.f===1?' (giusta, +'+p.g+')':p.f?' (in parte giusta, +'+p.g+')':' (sbagliata)')+(p.j?', con jolly':''),{sz:10.5,c:p.f===1?INK:p.f?INK:NO,x:36})));
     if(q.why)it.push({h:3},...para('Perché: '+q.why,{sz:10.5,c:MUT,x:24}));
     it.push({h:16});block(it);
   }
@@ -2023,6 +2088,8 @@ const A={
   greset(){arm('greset',()=>ls.del('viste'))},
   async gengo(){const c=gcfg(),nm=c.name.trim();if(c.me&&!nm){msg='Scrivi il nome della tua squadra.';return}msg='';deck={gen:true,id:'gen',title:'Cultura generale',cover:'',topics:gtop(),lev:c.lev,all:!!c.all,qs:draw(c.n,c.t,gtop(),c.lev,!!c.all)};put('corso',deck).catch(()=>{});G=newGame(rid(10));if(c.me)G.me={id:rid(12),name:nm};mePlay();openHost();beat()},
   nopw(){arm('nopw',()=>{delete keys[deck.id];save()})},delquiz(v){arm('delquiz',()=>{delete keys[v];queue(async()=>{lista=lista.filter(e=>e.id!==v);await put('lista',lista)});deck=null;view='home'})},
+  suoni(){ls.set('suoni',!sOn());if(sOn()){sblocca();setTimeout(()=>puo()&&SU.gong(),120)}else nuovaScena()},
+  jolly(){const s=P?.s;if(s?.ph!=='wheel'||P.end-Date.now()>s.wr)return;const v=jst();if(v===2)return;P.jo=[s.g,s.i,v?0:1];if(!v&&puo())SU.jolly();beat()},
   chat(){CH.open=!CH.open;CH.till=0},pdf(){const a=document.createElement('a');a.href=URL.createObjectURL(pdf.file);a.download=pdf.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)},pdfshare(){navigator.share({files:[pdf.file],title:deck.title}).catch(()=>{})},
   board(){if(G.ph==='reveal')phase('board')},edit(v){const q=structuredClone(deck.qs[v]);while(q.opts.length<4)q.opts.push('');q.ok=q.opts.map((_,i)=>!!q.ok[i]);ed={i:+v,q,err:''};view='edit'},home(){if(deck)delete keys[deck.id];deck=null;msg='';view='home'},
   up(v){v=+v;[deck.qs[v-1],deck.qs[v]]=[deck.qs[v],deck.qs[v-1]];save()},down(v){v=+v;[deck.qs[v+1],deck.qs[v]]=[deck.qs[v],deck.qs[v+1]];save()},
@@ -2037,7 +2104,7 @@ const A={
   see(v){view=v},quit(){if(local||G?.ph==='final')leave();else arm('quit',leave)},
   kick(v){if(v===G.me?.id)return;arm('kick'+v,()=>{delete G.pl[v];G.kick.push(v);pub()})},
   start(){awake();if(deck.cover)sendImg('cover-'+deck.cover.length);nextQ()},close(){reveal()},next(){if(G.ph==='board')nextQ()},
-  again(){if(deck.gen){const c=gcfg();deck.qs=draw(deck.qs.length,c.t,deck.topics,deck.lev||0,!!deck.all);put('corso',deck).catch(()=>{})}G.g=Date.now();G.i=-1;G.log=[];G.fk=G.fu=G.fw=G.rec=null;pdf=null;HP().forEach(p=>Object.assign(p,{score:0,gain:0,fr:0,q:-1,a:null}));phase('lobby')},
+  again(){if(deck.gen){const c=gcfg();deck.qs=draw(deck.qs.length,c.t,deck.topics,deck.lev||0,!!deck.all);put('corso',deck).catch(()=>{})}G.g=Date.now();G.i=-1;G.log=[];G.fk=G.fu=G.fw=G.rec=null;pdf=null;HP().forEach(p=>Object.assign(p,{score:0,gain:0,fr:0,q:-1,a:null,jolly:null}));phase('lobby')},
   async copy(v,b){try{await navigator.clipboard.writeText(linkOf());b.textContent='Copiato'}catch{getSelection().selectAllChildren($('.link'));b.textContent='Selezionato: copialo'}},
   share(){navigator.share({title:deck.title,text:deck.title+' Entra nel quiz:',url:linkOf()}).catch(()=>{})},
   ans(v){answer(+v)},tf(v){answer(!!v)},seq(v){v=+v;const k=P.pick.indexOf(v);k<0?P.pick.push(v):P.pick.splice(k,1)},mul(v){A.seq(v)},sendseq(){answer([...P.pick])}
@@ -2063,7 +2130,7 @@ app.addEventListener('submit',async e=>{e.preventDefault();const F=e.target.id;
   }catch{msg=NOPW}
   if(e.target.id==='join'){const n=$('#name').value.trim();if(!n)return;P.name=n;ls.set('squadra-'+P.code,{id:P.id,name:n});awake();document.activeElement.blur();beat()}
   if(e.target.id==='tx'){const v=$('#txt').value.trim();if(!v)return;document.activeElement.blur();answer(v)}render()});
-setInterval(()=>{tickHost();paint()},150);
+setInterval(()=>{tickHost();paint();suona();if(view==='play')joSync()},150);
 setInterval(()=>{if(P){beat();[P.s?.cover,P.s?.q?.img].forEach(need)}status();if(view==='host'&&G?.ph==='lobby')render()},2500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;hostNet?.wake();playNet?.wake();if(G||P)awake()});
 addEventListener('online',()=>{hostNet?.wake();playNet?.wake()});
