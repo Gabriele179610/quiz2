@@ -43,6 +43,7 @@ input[type=file]{width:100%;font-size:15px;font-weight:400;color:var(--mut)}inpu
 .q button.t{all:unset;cursor:pointer;display:block;overflow-wrap:anywhere}.q button.t:focus-visible{outline:3px solid var(--a)}
 .q .mv{display:grid;grid-template-columns:44px 44px}.q .mv button{padding:0;min-height:44px;background:none;font-size:20px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:560px){.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+label.alt{display:grid;grid-template-columns:1fr 120px;align-items:center;gap:8px;font-weight:500}label.alt input{text-align:center;font-weight:700}
 .seg button{background:var(--soft);padding:10px 6px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .opt{display:grid;grid-template-columns:40px minmax(0,1fr) 48px;gap:8px;align-items:center}
 .l{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#fff;flex:none}
@@ -1792,20 +1793,29 @@ function homeV(){
 const newV=()=>`${back()}<h1>Nuovo quiz</h1>${warn()}<form class="card" id="newq"><label class="f">Titolo<input type="text" id="ntitle" maxlength="60" placeholder="Quanto conosci Claudia?" autocomplete="off" required></label>
   <label class="f">Password (facoltativa)<input type="text" id="npw" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><span class="mut" style="font-weight:400">Servirà per vedere le domande e avviare il quiz. Scrivila da qualche parte: se la dimentichi, le domande sono perse.</span></label><button class="main">Crea quiz</button></form>`;
 function passV(){const e=lista.find(x=>x.id===form.id);return`${back()}<div class="hero"><h1>${esc(e?.title)}</h1>${e?.cover?`<img class="face" src="${esc(e.cover)}" alt="">`:head}</div>${warn()}<form class="card" id="pw"><label class="f">Password<input type="password" id="pwin" autocomplete="off" required></label><button class="main">Apri</button></form><button class="small ghost" style="justify-self:start;align-self:flex-start" data-act="delquiz" data-v="${esc(form.id)}">${armed==='delquiz'?'Tocca ancora: domande perse per sempre':'Elimina questo quiz'}</button>`}
+const NUM=[10,25,30,50],NMAX=200;
+/* mentre si scrive il numero aggiorna solo i testi che dipendono da lui, cosi' la tastiera resta aperta */
+function genNum(v){
+  v=v.trim();const n=v===''?25:+v;gBad=!Number.isInteger(n)||n<1||n>NMAX;if(!gBad)ls.set('gen',{...gcfg(),n});
+  const t=document.createElement('template');t.innerHTML=genV();const b=t.content.querySelectorAll('[data-live]');app.querySelectorAll('[data-live]').forEach((e,i)=>{e.innerHTML=b[i].innerHTML});
+  if(gBad)app.querySelectorAll('[data-live]')[2].textContent=`Scrivi un numero da 1 a ${NMAX}.`;lastSig='';
+}
+let gBad=false;
 function genV(){
-  const c=gcfg(),tp=gtop(),tot=POOL.filter(nel(tp,c.lev)).length,u=unseen().filter(nel(tp,c.lev)).length,n=Math.min(c.n,tot),min=Math.round(n*(c.t*.5+30)/60);
+  const c=gcfg(),tp=gtop(),tot=POOL.filter(nel(tp,c.lev)).length,u=unseen().filter(nel(tp,c.lev)).length,n=Math.min(c.n,tot),min=Math.max(1,Math.round(n*(c.t*.5+30)/60));
   return`${back()}<div class="hero"><h1>Cultura generale</h1>${head}</div>${warn()}<div class="card">
-  <b>Quante domande?</b><div class="seg">${[10,25,30,50].map(n=>`<button data-act="gn" data-v="${n}" aria-pressed="${c.n===n}">${n}</button>`).join('')}</div>
+  <b>Quante domande?</b><div class="seg" data-live>${NUM.map(n=>`<button data-act="gn" data-v="${n}" aria-pressed="${c.n===n}">${n}</button>`).join('')}</div>
+  <label class="alt">Altro numero<input type="text" inputmode="numeric" pattern="[0-9]*" id="gnum" maxlength="3" autocomplete="off" placeholder="1-${NMAX}" value="${NUM.includes(c.n)?'':c.n}"></label>
   <b>Difficoltà</b><div class="seg">${LEV.map((x,i)=>`<button data-act="glev" data-v="${i}" aria-pressed="${c.lev===i}">${x}</button>`).join('')}</div>
   <p class="mut">${c.lev?`Tutte le domande valgono punti ${mol(c.lev)}.`:'Ogni 10 domande: 4 facili (punti ×1), 4 medie (×1,5) e 2 difficili (×2).'} Ogni squadra ha un jolly che raddoppia i punti di una domanda.</p>
   <b>Quali domande usare?</b><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="gall" data-v="" aria-pressed="${!c.all}">Solo le rimaste<br><span style="font-weight:400">${u}</span></button><button data-act="gall" data-v="1" aria-pressed="${!!c.all}">Tutte<br><span style="font-weight:400">${tot}</span></button></div>
-  <p class="mut">${c.all?'Possono uscire anche domande già fatte.':u>=n?'Escono solo domande mai fatte.':`Ne restano ${u}: quando finiscono, tornano quelle delle partite passate.`}</p>
+  <p class="mut" data-live>${c.all?'Possono uscire anche domande già fatte.':u>=n?'Escono solo domande mai fatte.':`Ne restano ${u}: quando finiscono, tornano quelle delle partite passate.`}</p>
   <b>Argomenti</b><div class="seg due">${TOPICS.map(x=>`<button data-act="gtopic" data-v="${esc(x)}" aria-pressed="${tp.includes(x)}">${esc(x)}</button>`).join('')}</div>
   <p class="mut">Tocca un argomento per toglierlo dalla ruota.</p>
   <label class="f">Tempo per rispondere<select id="gt">${TIMES.map(t=>`<option value="${t}" ${t===c.t?'selected':''}>${t} secondi</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="gme" ${c.me?'checked':''}>Gioco anch'io da questo telefono</label>
   ${c.me?`<label class="f">Il nome della tua squadra<input type="text" id="gname" maxlength="22" autocomplete="off" value="${esc(c.name)}"></label>`:''}
-  <p class="mut">Durata indicativa: ${min} minuti. ${n<c.n?`Con queste scelte le domande sono al massimo ${tot}.`:''}</p></div>
+  <p class="mut" data-live>Durata indicativa: ${min===1?'1 minuto':min+' minuti'}. ${n<c.n?`Con queste scelte le domande sono al massimo ${tot}.`:''}</p></div>
   ${unseen().length<POOL.length?`<button class="small ghost" style="align-self:flex-start" data-act="greset">${armed==='greset'?'Tocca ancora per confermare':'Rimetti in gioco tutte le domande'}</button>`:''}<div class="sp"></div>
   <div class="foot"><button class="main" data-act="gengo">Crea partita</button></div>`;
 }
@@ -2101,10 +2111,10 @@ async function openQuiz(id,then=''){
 }
 const NOPW='Le password funzionano solo dalla pagina pubblicata (https).';
 const A={
-  add(){ed={i:-1,q:blank(),err:''};view='edit'},quiz(){view='quiz'},gen(){view='gen';msg=''},new(){view='new';msg=''},open(v){openQuiz(v)},
-  gn(v){ls.set('gen',{...gcfg(),n:+v})},gtopic(v){const c=gcfg(),off=new Set(c.off||[]);off.has(v)?off.delete(v):off.size<TOPICS.length-1&&off.add(v);ls.set('gen',{...c,off:[...off]})},glev(v){ls.set('gen',{...gcfg(),lev:+v})},gall(v){ls.set('gen',{...gcfg(),all:!!v})},rec(){view='rec';msg=''},rn(v){recS.n=+v},rl(v){recS.l=+v},recdel(){arm('recdel',()=>{const x=ls.get('record')||{};delete x[recS.n+'-'+recS.l];ls.set('record',x)})},
+  add(){ed={i:-1,q:blank(),err:''};view='edit'},quiz(){view='quiz'},gen(){view='gen';msg='';gBad=false},new(){view='new';msg=''},open(v){openQuiz(v)},
+  gn(v){gBad=false;ls.set('gen',{...gcfg(),n:+v})},gtopic(v){const c=gcfg(),off=new Set(c.off||[]);off.has(v)?off.delete(v):off.size<TOPICS.length-1&&off.add(v);ls.set('gen',{...c,off:[...off]})},glev(v){ls.set('gen',{...gcfg(),lev:+v})},gall(v){ls.set('gen',{...gcfg(),all:!!v})},rec(){view='rec';msg=''},rn(v){recS.n=+v},rl(v){recS.l=+v},recdel(){arm('recdel',()=>{const x=ls.get('record')||{};delete x[recS.n+'-'+recS.l];ls.set('record',x)})},
   greset(){arm('greset',()=>ls.del('viste'))},
-  async gengo(){const c=gcfg(),nm=c.name.trim();if(c.me&&!nm){msg='Scrivi il nome della tua squadra.';return}msg='';deck={gen:true,id:'gen',title:'Cultura generale',cover:'',topics:gtop(),lev:c.lev,all:!!c.all,qs:draw(c.n,c.t,gtop(),c.lev,!!c.all)};put('corso',deck).catch(()=>{});G=newGame(rid(10));if(c.me)G.me={id:rid(12),name:nm};mePlay();openHost();beat()},
+  async gengo(){const c=gcfg(),nm=c.name.trim();if(gBad){gBad=false;msg=`Il numero di domande deve andare da 1 a ${NMAX}.`;return}if(c.me&&!nm){msg='Scrivi il nome della tua squadra.';return}msg='';deck={gen:true,id:'gen',title:'Cultura generale',cover:'',topics:gtop(),lev:c.lev,all:!!c.all,qs:draw(c.n,c.t,gtop(),c.lev,!!c.all)};put('corso',deck).catch(()=>{});G=newGame(rid(10));if(c.me)G.me={id:rid(12),name:nm};mePlay();openHost();beat()},
   nopw(){arm('nopw',()=>{delete keys[deck.id];save()})},delquiz(v){arm('delquiz',()=>{delete keys[v];queue(async()=>{lista=lista.filter(e=>e.id!==v);await put('lista',lista)});deck=null;view='home'})},
   suoni(){ls.set('suoni',!sOn());if(sOn()){sblocca();setTimeout(()=>puo()&&SU.gong(),120)}else nuovaScena()},
   jolly(){const s=P?.s;if(s?.ph!=='wheel'||P.end-Date.now()>s.wr)return;const v=jst();if(v===2)return;P.jo=[s.g,s.i,v?0:1];if(!v&&puo())SU.jolly();beat()},
@@ -2129,7 +2139,7 @@ const A={
 };
 app.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;A[a](b.dataset.v,b);if(a!=='copy')render()});
 app.addEventListener('input',e=>{const t=e.target,v=t.value;
-  if(t.id==='title'){deck.title=v||'Il mio quiz';$('h1').textContent=deck.title;save()}else if(t.id==='text')ed.q.text=v;else if(t.id==='why')ed.q.why=v;else if(t.id==='gname')ls.set('gen',{...gcfg(),name:v});else if(t.dataset.opt)ed.q.opts[t.dataset.opt]=v;else if(t.dataset.seq)ed.q.seq[t.dataset.seq]=v;else if(t.id==='ans')ed.q.ans=v;else if(t.id==='time')ed.q.t=+v;else if(t.id==='txt')P.txt=v});
+  if(t.id==='title'){deck.title=v||'Il mio quiz';$('h1').textContent=deck.title;save()}else if(t.id==='text')ed.q.text=v;else if(t.id==='why')ed.q.why=v;else if(t.id==='gnum')genNum(v);else if(t.id==='gname')ls.set('gen',{...gcfg(),name:v});else if(t.dataset.opt)ed.q.opts[t.dataset.opt]=v;else if(t.dataset.seq)ed.q.seq[t.dataset.seq]=v;else if(t.id==='ans')ed.q.ans=v;else if(t.id==='time')ed.q.t=+v;else if(t.id==='txt')P.txt=v});
 app.addEventListener('change',async e=>{const t=e.target,f=t.files?.[0];if(t.id==='gt'||t.id==='gme'){ls.set('gen',{...gcfg(),...(t.id==='gt'?{t:+t.value}:{me:t.checked})});return render()}if(!f)return;const q=ed?.q;msg='';
   try{if(t.id==='img')q.img=await shrink(f);else if(t.id==='cover'){deck.cover=await shrink(f,true);save()}
     else if(t.id==='file'){const d=JSON.parse(await f.text());const id=rid(8),title=String(d.title||'Il mio quiz').slice(0,60),cover=okImg(d.cover);let en;
